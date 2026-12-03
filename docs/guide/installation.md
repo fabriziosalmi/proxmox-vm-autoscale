@@ -19,7 +19,7 @@ Either way you end up with the same layout:
 | `/etc/systemd/system/vm_autoscale.service` | systemd unit | `644` |
 | `/var/log/vm_autoscale.log` | Service log | created on first run |
 
-## Option A — installer script
+## Option A: installer script
 
 ```bash
 bash <(curl -s https://raw.githubusercontent.com/fabriziosalmi/proxmox-vm-autoscale/main/install.sh)
@@ -98,7 +98,7 @@ This is expected and **not fatal**: the `apt-get` step above already installed `
 
 If you would rather have an isolated environment, use the [virtualenv variant](#running-in-a-virtualenv) below.
 
-## Option B — manual install
+## Option B: manual install
 
 ```bash
 sudo git clone https://github.com/fabriziosalmi/proxmox-vm-autoscale \
