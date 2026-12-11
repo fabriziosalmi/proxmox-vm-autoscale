@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+type: software
+message: "If you use proxmox-vm-autoscale in research, benchmarks, or production documentation, please cite it as below."
+title: "proxmox-vm-autoscale"
+abstract: "Automatically scale virtual machines resources on Proxmox hosts"
+authors:
+  - family-names: "Salmi"
+    given-names: "Fabrizio"
+    alias: "fabriziosalmi"
+repository-code: "https://github.com/fabriziosalmi/proxmox-vm-autoscale"
+url: "https://github.com/fabriziosalmi/proxmox-vm-autoscale"
+license: "MIT"
+version: "1.7.2"
+date-released: "2026-09-07"
+keywords:
+  - autoscale
+  - autoscaling
+  - proxmox
+  - proxmox-infrastructure
+  - resource-manager
+  - scaling
+  - threshold
+  - virtual-machine
+  - python
+  - virtualization
+  - infrastructure
+  - self-hosted
+  - open-source
