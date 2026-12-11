@@ -20,10 +20,15 @@ one. Whether the surrounding sentence is any good is a judgement no test makes.
 import os
 import re
 import sys
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 
+import bump_version
 from config_schema import (
     KNOWN_HOST_KEYS,
     KNOWN_LIMIT_KEYS,
@@ -119,7 +124,7 @@ class TestEveryModuleIsDocumented(unittest.TestCase):
 
 
 class TestTheVersionAgreesEverywhere(unittest.TestCase):
-    """Four places claim the version. They drifted before; they cannot now."""
+    """Five places claim the version. They drifted before; they cannot now."""
 
     def test_the_changelog_leads_with_the_current_version(self):
         changelog = read("CHANGELOG.md")
@@ -148,6 +153,57 @@ class TestTheVersionAgreesEverywhere(unittest.TestCase):
     def test_the_changelog_has_a_link_definition_for_the_current_version(self):
         changelog = read("CHANGELOG.md")
         self.assertIn(f"[{__version__}]: https://", changelog)
+
+    def test_the_citation_names_the_current_release_and_its_day(self):
+        # GitHub's "Cite this repository" reads CITATION.cff.
+        cff = read("CITATION.cff")
+        self.assertEqual(
+            re.findall(r'^version: "(.*)"$', cff, re.MULTILINE), [__version__],
+            "scripts/bump_version.py moves version.py and CITATION.cff",
+        )
+        day = re.findall(
+            rf"^## \[{re.escape(__version__)}\] - (\d{{4}}-\d{{2}}-\d{{2}})$",
+            read("CHANGELOG.md"), re.MULTILINE,
+        )
+        self.assertEqual(re.findall(r'^date-released: "(.*)"$', cff, re.MULTILINE), day)
+
+
+class TestTheBumpMovesTheCitation(unittest.TestCase):
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        for name in ("version.py", "CITATION.cff"):
+            (self.root / name).write_text(read(name), encoding="utf-8")
+
+    def test_it_moves_the_version_and_the_date_and_no_other_line(self):
+        moved = {
+            "__version__ = ": '__version__ = "9.8.7"',
+            "version: ": 'version: "9.8.7"',
+            "date-released: ": 'date-released: "2031-02-03"',
+        }
+        with mock.patch.object(bump_version, "ROOT", self.root):
+            self.assertEqual(bump_version.main(["9.8.7", "2031-02-03"]), 0)
+        for name in ("version.py", "CITATION.cff"):
+            expected = [
+                next((new for start, new in moved.items() if line.startswith(start)), line)
+                for line in read(name).split("\n")
+            ]
+            self.assertEqual((self.root / name).read_text(encoding="utf-8").split("\n"), expected)
+
+    def test_it_writes_nothing_when_a_line_is_missing(self):
+        cff = read("CITATION.cff").replace("date-released", "released")
+        (self.root / "CITATION.cff").write_text(cff, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            bump_version.bump(self.root, "9.8.7", "2031-02-03")
+        self.assertEqual((self.root / "version.py").read_text(encoding="utf-8"), read("version.py"))
+
+    def test_it_refuses_what_is_not_a_version_or_a_day(self):
+        with mock.patch.object(bump_version, "ROOT", self.root):
+            self.assertEqual(bump_version.main(["v9.8.7"]), 1)
+            self.assertEqual(bump_version.main(["9.8.7", "tomorrow"]), 1)
+            self.assertEqual(bump_version.main([]), 2)
 
 
 class TestClaimsThatHaveBeenWrongBefore(unittest.TestCase):
